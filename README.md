@@ -58,4 +58,26 @@ npm run build    # TypeScript 检查 + 生产环境静态构建（输出至 dist
 npm run preview  # 本地预览生产构建结果
 ```
 
-`vite.config.ts` 已配置 `base: './'`，可将 `dist/` 直接部署至 GitHub Pages、Cloudflare Pages、Vercel 或任意静态托管服务。
+`vite.config.ts` 已配置 `base: process.env.VITE_BASE || './'`，可将 `dist/` 直接部署至 GitHub Pages、Cloudflare Pages、Vercel 或任意静态托管服务；如需部署到子路径 `/app/`，执行 `VITE_BASE=/app/ npm run build`。
+
+## 部署到 1Panel / OpenResty（子路径 `/app/`）
+
+1. **一键下载并解压预构建包**（在 Oracle 服务器终端或 1Panel「主机 → 终端」执行，无需安装 Node.js）：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Roisten/new-year-2027-studio/main/deploy/deploy-1panel.sh | sudo bash
+```
+
+脚本会自动探测 1Panel OpenResty 容器挂载的 `/www` 宿主机路径，将最新的 Release 产物部署到 `<www>/sites/khyron.cn/app/`，并打印匹配容器内路径的 OpenResty 配置。可通过环境变量覆盖默认值：`SITE_DOMAIN`、`DEPLOY_DIR`、`RELEASE_URL`。
+
+2. **在 1Panel 添加 OpenResty 路由**：
+
+打开 **1Panel → 网站 → `khyron.cn` → 配置 → 配置文件**，将 [deploy/openresty-khyron-app.conf](deploy/openresty-khyron-app.conf) 中的三段 `location` 粘贴到 `server { ... }` 块内（建议放在 `include /www/sites/khyron.cn/proxy/*.conf;` 之前），保存重载后访问 `https://khyron.cn/app/`。
+
+3. **可选：GitHub Actions 自动部署**
+
+仓库已提供 [`.github/workflows/deploy-oracle.yml`](.github/workflows/deploy-oracle.yml)。如需后续推送自动同步到 Oracle，在仓库 `Settings → Secrets and variables → Actions` 中添加：
+
+- Secrets：`ORACLE_HOST`、`ORACLE_USER`、`ORACLE_SSH_KEY`（以及可选 `ORACLE_PORT`、`ORACLE_DEPLOY_PATH`）
+- Repository Variable：`ENABLE_ORACLE_DEPLOY=true`
+
