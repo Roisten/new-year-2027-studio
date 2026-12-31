@@ -6,6 +6,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build /app/ bundle
@@ -30,6 +33,20 @@ jobs:
 
       - name: Package dist archive
         run: tar -czf new-year-2027-studio-dist.tar.gz -C dist .
+
+      - name: Publish /app/ release archive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest-app"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" new-year-2027-studio-dist.tar.gz --clobber
+          else
+            gh release create "$TAG" new-year-2027-studio-dist.tar.gz \
+              --title "New Year 2027 Studio (/app/ build)" \
+              --notes "Automatically built static bundle (\`VITE_BASE=/app/\`) for 1Panel / OpenResty deployment at \`https://khyron.cn/app/\`." \
+              --latest
+          fi
 
       - name: Upload dist artifact
         uses: actions/upload-artifact@v4
